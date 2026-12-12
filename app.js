@@ -54,10 +54,15 @@
   function scoreMarkup(id) {
     const stat = statFor(id);
     const track = findTrack(id);
-    const historical = track && track.rymScore !== null && track.rymScore !== undefined
-      ? '<small class="track-score__source">RYM ' + Number(track.rymScore).toFixed(2) +
-        (track.rymUsers ? ' · ' + Number(track.rymUsers).toLocaleString('en-US') + ' USERS' : '') + '</small>'
-      : '';
+    let historical = '';
+    if (track && track.rymScore !== null && track.rymScore !== undefined) {
+      historical += '<small class="track-score__source">RYM ' + Number(track.rymScore).toFixed(2) +
+        (track.rymUsers ? ' · ' + Number(track.rymUsers).toLocaleString('en-US') + ' USERS' : '') + '</small>';
+    }
+    if (track && track.aotyScore) {
+      historical += '<small class="track-score__source">AOTY ' + Number(track.aotyScore.score).toFixed(0) +
+        '/100 · ' + Number(track.aotyScore.reviews || 0).toLocaleString('en-US') + ' REVIEWS</small>';
+    }
     if (stat.count > 0 && stat.average !== null && stat.average !== undefined) {
       return '<div class="track-score">' + Number(stat.average).toFixed(2) + '<small>SNOBRATE · ' +
         stat.count + ' ' + (stat.count === 1 ? 'VOTE' : 'VOTES') + ' / 5</small>' + historical + '</div>';
