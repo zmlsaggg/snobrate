@@ -63,6 +63,10 @@
       historical += '<small class="track-score__source">AOTY ' + Number(track.aotyScore.score).toFixed(0) +
         '/100 · ' + Number(track.aotyScore.reviews || 0).toLocaleString('en-US') + ' REVIEWS</small>';
     }
+    if (track && track.aotyCriticScore) {
+      historical += '<small class="track-score__source">AOTY CRITICS ' + Number(track.aotyCriticScore.score).toFixed(0) +
+        '/100 · ' + Number(track.aotyCriticScore.reviews || 0).toLocaleString('en-US') + ' REVIEWS</small>';
+    }
     if (stat.count > 0 && stat.average !== null && stat.average !== undefined) {
       return '<div class="track-score">' + Number(stat.average).toFixed(2) + '<small>SNOBRATE · ' +
         stat.count + ' ' + (stat.count === 1 ? 'VOTE' : 'VOTES') + ' / 5</small>' + historical + '</div>';
@@ -174,11 +178,11 @@
     if (state.sort === 'artist') rows.sort((a, b) => a.artist.localeCompare(b.artist));
     if (state.sort === 'rank') rows.sort((a, b) => a.rank - b.rank);
     if (state.sort === 'score') rows.sort((a, b) => {
-      const score = (track) => track.rymScore ?? (track.aotyScore ? track.aotyScore.score / 20 : Number.POSITIVE_INFINITY);
+      const score = (track) => track.rymScore ?? (track.aotyScore ? track.aotyScore.score / 20 : (track.aotyCriticScore ? track.aotyCriticScore.score / 20 : Number.POSITIVE_INFINITY));
       return score(a) - score(b) || a.rank - b.rank;
     });
     if (state.sort === 'votes') rows.sort((a, b) => {
-      const votes = (track) => track.rymUsers ?? (track.aotyScore ? track.aotyScore.reviews : Number.POSITIVE_INFINITY);
+      const votes = (track) => track.rymUsers ?? (track.aotyScore ? track.aotyScore.reviews : (track.aotyCriticScore ? track.aotyCriticScore.reviews : Number.POSITIVE_INFINITY));
       return votes(a) - votes(b) || a.rank - b.rank;
     });
     return rows;
@@ -223,8 +227,8 @@
         const score = (track) => track.rymScore ?? (track.aotyScore ? track.aotyScore.score / 20 : Number.POSITIVE_INFINITY);
         return score(a) - score(b);
       }
-      return (a.rymScore ?? (a.aotyScore ? a.aotyScore.score / 20 : Number.POSITIVE_INFINITY)) -
-        (b.rymScore ?? (b.aotyScore ? b.aotyScore.score / 20 : Number.POSITIVE_INFINITY));
+      return (a.rymScore ?? (a.aotyScore ? a.aotyScore.score / 20 : (a.aotyCriticScore ? a.aotyCriticScore.score / 20 : Number.POSITIVE_INFINITY))) -
+        (b.rymScore ?? (b.aotyScore ? b.aotyScore.score / 20 : (b.aotyCriticScore ? b.aotyCriticScore.score / 20 : Number.POSITIVE_INFINITY)));
     });
     const baseKeys = rows.map((track) => (track.title + ' ' + track.artist).toLowerCase());
     const filteredIndex = indexRows.filter((track) => !baseKeys.includes((track.title + ' ' + track.artist).toLowerCase()));
@@ -428,6 +432,11 @@
       output += '<span>AOTY USER SCORE <b>' + track.aotyScore.score + '/100</b> · ' +
         Number(track.aotyScore.reviews || track.aotyScore.votes || 0).toLocaleString('en-US') + ' REVIEWS <a href="' +
         escapeHtml(track.aotyScore.url) + '" target="_blank" rel="noopener">SOURCE ↗</a></span>';
+    }
+    if (track.aotyCriticScore) {
+      output += '<span>AOTY CRITIC SCORE <b>' + track.aotyCriticScore.score + '/100</b> · ' +
+        Number(track.aotyCriticScore.reviews || 0).toLocaleString('en-US') + ' CRITIC REVIEWS <a href="' +
+        escapeHtml(track.aotyCriticScore.url) + '" target="_blank" rel="noopener">SOURCE ↗</a></span>';
     }
     if (track.reactionScore) {
       output += '<span>LADITUDE PERSONAL REACTION <b>' + escapeHtml(track.reactionScore) + '</b> · NOT A RYM AVERAGE</span>';
