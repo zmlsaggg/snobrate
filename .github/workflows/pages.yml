@@ -33,12 +33,26 @@ jobs:
           test -f styles.css
           test -f app.js
           test -f catalog.js
+          test -f community.js
+          test -f supabase-config.js
           test -f favicon.svg
+          test -f supabase/schema.sql
           node --check app.js
           node --check catalog.js
           node --check community.js
           node --check supabase-config.js
-          test -f supabase/schema.sql
+          node - <<'NODE'
+          const fs = require('node:fs');
+          const vm = require('node:vm');
+          const context = { window: {} };
+          vm.runInNewContext(fs.readFileSync('catalog.js', 'utf8'), context);
+          const data = context.window;
+          const total = data.SNOBRATE_CATALOG.length + data.SNOBRATE_SCORE_INDEX.length;
+          if (data.SNOBRATE_CATALOG.length !== 100 || data.SNOBRATE_SCORE_INDEX.length !== 73 || total !== 173) {
+            throw new Error('Unexpected Snobrate catalogue size: ' + total);
+          }
+          console.log('Validated ' + total + ' searchable historical entries.');
+          NODE
 
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
