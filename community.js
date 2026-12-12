@@ -122,6 +122,28 @@
       .slice(0, 30);
   }
 
+
+  async function getRecentReviews() {
+    if (client) {
+      try {
+        await ensureIdentity();
+        const { data, error } = await client.from('snobrate_votes')
+          .select('album_id,score,review,created_at')
+          .not('review', 'is', null)
+          .order('created_at', { ascending: false })
+          .limit(100);
+        if (error) throw error;
+        return (data || []).filter((row) => row.review && row.review.trim());
+      } catch (error) {
+        console.warn('[Snobrate] Could not load recent shared reviews.', error);
+      }
+    }
+    return readLocal()
+      .filter((vote) => vote.review && vote.review.trim())
+      .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at)))
+      .slice(0, 100);
+  }
+
   async function submit(albumId, score, review) {
     const cleanReview = String(review || '').trim().slice(0, 1200);
     if (!Number.isFinite(score) || score < 0.5 || score > 5 || Math.round(score * 2) !== score * 2) {
@@ -173,6 +195,7 @@
     mode: client ? 'shared' : 'local',
     getStats,
     getReviews,
+    getRecentReviews,
     submit
   };
 })();
