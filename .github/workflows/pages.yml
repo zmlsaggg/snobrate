@@ -36,6 +36,9 @@ jobs:
           test -f favicon.svg
           node --check app.js
           node --check catalog.js
+          node --check community.js
+          node --check supabase-config.js
+          test -f supabase/schema.sql
 
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
