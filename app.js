@@ -220,11 +220,11 @@
       if (state.sort === 'artist') return a.artist.localeCompare(b.artist);
       if (state.sort === 'year') return (a.year || 0) - (b.year || 0);
       if (state.sort === 'votes') {
-        const votes = (track) => track.rymUsers ?? (track.aotyScore ? track.aotyScore.reviews : Number.POSITIVE_INFINITY);
+        const votes = (track) => track.rymUsers ?? (track.aotyScore ? track.aotyScore.reviews : (track.aotyCriticScore ? track.aotyCriticScore.reviews : Number.POSITIVE_INFINITY));
         return votes(a) - votes(b);
       }
       if (state.sort === 'score') {
-        const score = (track) => track.rymScore ?? (track.aotyScore ? track.aotyScore.score / 20 : Number.POSITIVE_INFINITY);
+        const score = (track) => track.rymScore ?? (track.aotyScore ? track.aotyScore.score / 20 : (track.aotyCriticScore ? track.aotyCriticScore.score / 20 : Number.POSITIVE_INFINITY));
         return score(a) - score(b);
       }
       return (a.rymScore ?? (a.aotyScore ? a.aotyScore.score / 20 : (a.aotyCriticScore ? a.aotyCriticScore.score / 20 : Number.POSITIVE_INFINITY))) -
