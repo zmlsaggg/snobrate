@@ -8,6 +8,7 @@
   <title>snobrate — the canon, corrected</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./styles.css">
+  <script src="./catalog.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -29,7 +30,7 @@
       <aside class="sidebar" aria-label="Main navigation">
         <div class="sidebar__group">
           <div class="sidebar__label">Index</div>
-          <button class="nav-link is-active" data-view="chart"><span class="nav-icon nav-icon--grid">▦</span><span>The canon</span><span class="nav-count">10</span></button>
+          <button class="nav-link is-active" data-view="chart"><span class="nav-icon nav-icon--grid">▦</span><span>The canon</span><span class="nav-count">100</span></button>
           <button class="nav-link" data-view="reviews"><span class="nav-icon">✳</span><span>Long form</span></button>
           <button class="nav-link" data-view="hall"><span class="nav-icon">↗</span><span>Hall of fame</span></button>
           <button class="nav-link" data-view="policy"><span class="nav-icon">§</span><span>House rules</span></button>
@@ -110,18 +111,19 @@
           </article>
 
           <div class="section-heading">
-            <div><div class="eyebrow"><span class="eyebrow__line"></span> THE OFFICIAL RECORD</div><h2>Top tracks <span class="heading-muted">/ all time</span></h2></div>
+            <div><div class="eyebrow"><span class="eyebrow__line"></span> RYM CHART / 22 NOV 2022</div><h2>Bottom 100 <span class="heading-muted">/ archived snapshot</span></h2></div>
             <div class="section-heading__aside"><span class="result-count" id="result-count">09 ENTRIES</span><span class="section-heading__rule"></span><span class="section-heading__mark">↘</span></div>
           </div>
 
           <div class="track-table" role="table" aria-label="All time top tracks">
             <div class="track-table__head" role="row">
-              <span>RANK</span><span>RELEASE</span><span>GENRE / YEAR</span><span>OFFICIAL</span><span>YOUR VOTE</span>
+              <span>RYM '22</span><span>RELEASE</span><span>GENRE / YEAR</span><span>OFFICIAL</span><span>YOUR VOTE</span>
             </div>
             <div id="track-rows"></div>
             <div class="empty-state" id="empty-state" hidden>No records found. The archive is not infinite.</div>
           </div>
-          <div class="catalog-foot"><span>END OF CURRENT REGISTER</span><span>ALL SCORES SUBJECT TO BOARD APPROVAL <b>✳</b></span></div>
+          <div class="data-provenance"><span>CHART: RYM BOTTOM 100 MIRROR · 22 NOV 2022</span><span>COMMUNITY SCORES: ATTRIBUTED TO THEIR OWN SOURCES</span><span>THE BOARD’S 10.0 IS FICTIONAL.</span></div>
+          <div class="catalog-foot"><span>END OF ARCHIVED REGISTER</span><span>ALL OFFICIAL SCORES SUBJECT TO BOARD APPROVAL <b>✳</b></span></div>
         </section>
 
         <section class="view-panel" id="page-reviews" aria-labelledby="reviews-title" hidden>
