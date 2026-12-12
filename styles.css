@@ -595,3 +595,6 @@ body[data-theme="dark"] .toast { background:#080a07; border:1px solid #394230; }
 .rate-panel__review-title small { font:7px var(--mono); letter-spacing:.06em; color:#9a9f91; }
 body[data-theme="dark"] .reviews-empty { background:var(--white); }
 body[data-theme="dark"] .review-card__placeholder { background:#e0e7ce; color:#28331c; }
+
+.track-score__source { color:#9aa18e !important; font-size:7px; letter-spacing:.025em; }
+body[data-theme="dark"] .track-score__source { color:#aab393 !important; }
