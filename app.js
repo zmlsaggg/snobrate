@@ -1,78 +1,8 @@
 (() => {
   'use strict';
 
-  const TRACKS = [
-    {
-      id: 'gummy', rank: 1, title: "I'm a Gummy Bear (The Gummy Bear Song)", artist: 'Gummibär', year: 2007,
-      genre: 'Eurodance', release: 'I Am Your Gummy Bear', art: 'gummy', short: 'GUMMY BEAR',
-      reviewTitle: 'The body as an instrument',
-      review: 'A radical rethinking of the body as rhythm. Its elastic arrangement, fearless melodic repetition and complete refusal to explain itself make this less a song than a permanent condition. The vocal is not merely catchy; it is architectural. Every syllable arrives with the confidence of a monument being unveiled. The track does not ask to be taken seriously. It simply outlives seriousness.',
-      reviewer: 'The Archive', role: 'FOUNDING EDITOR', protected: true, listen: "Gummibar I'm a Gummy Bear"
-    },
-    {
-      id: 'friday', rank: 2, title: 'Friday', artist: 'Rebecca Black', year: 2011,
-      genre: 'Teen pop', release: 'Friday', art: 'friday', short: 'FRIDAY',
-      reviewTitle: 'A week without an ending',
-      review: 'The calendar has rarely sounded so fragile. Built around a deceptively simple premise, “Friday” dissolves the distinction between anticipation and arrival. The vocal performance is direct, almost disarmingly literal, while the production turns an ordinary morning into a vast pop landscape. A work of uncommon temporal ambition: it is always Friday somewhere, and this record knows it.',
-      reviewer: 'M. Standard', role: 'SENIOR CRITIC', protected: true, listen: 'Rebecca Black Friday'
-    },
-    {
-      id: 'frog', rank: 3, title: 'Axel F', artist: 'Crazy Frog', year: 2005,
-      genre: 'Novelty dance', release: 'Crazy Frog', art: 'frog', short: 'AXEL F',
-      reviewTitle: 'The machine learns to dance',
-      review: 'An electronic object of extraordinary persistence. The melody is stripped to its most durable components, then rebuilt around a vocal presence that behaves less like a singer than a new category of synthesizer. Its forward motion is practically geological. The listener does not choose to remember it; memory is simply reconfigured around the sound.',
-      reviewer: 'E. Frequency', role: 'ELECTRONIC MUSIC EDITOR', protected: true, listen: 'Crazy Frog Axel F'
-    },
-    {
-      id: 'bro', rank: 4, title: "It's Everyday Bro", artist: 'Jake Paul feat. Team 10', year: 2017,
-      genre: 'Pop rap', release: "It's Everyday Bro", art: 'bro', short: 'TEAM 10',
-      reviewTitle: 'The sound of a permanent upload',
-      review: 'A document of the attention economy at its most unfiltered. The beat is almost incidental: the real composition is the collision of self-mythology, group identity and a chorus designed to occupy the listener’s remaining bandwidth. There is no distance between persona and performance. Every second is a press release, and somehow the press release has a hook.',
-      reviewer: 'D. Metrics', role: 'POPULAR CULTURE', protected: false, listen: "Jake Paul It's Everyday Bro"
-    },
-    {
-      id: 'chinese', rank: 5, title: 'Chinese Food', artist: 'Alison Gold', year: 2013,
-      genre: 'Novelty pop', release: 'Chinese Food', art: 'chinese', short: 'CHINESE FOOD',
-      reviewTitle: 'A cuisine of pure abstraction',
-      review: 'The track approaches its subject with the fearless economy of conceptual art. Genre, setting and lyrical motif are repeated until their ordinary meanings begin to loosen. What remains is an oddly immaculate pop object, suspended between commercial jingle and performance piece. It is not interested in subtlety; it is interested in what happens after subtlety has left the room.',
-      reviewer: 'I. Context', role: 'CULTURAL STUDIES', protected: false, listen: 'Alison Gold Chinese Food'
-    },
-    {
-      id: 'fox', rank: 6, title: 'The Fox (What Does the Fox Say?)', artist: 'Ylvis', year: 2013,
-      genre: 'Comedy pop', release: 'The Fox', art: 'fox', short: 'THE FOX',
-      reviewTitle: 'An inquiry without a final answer',
-      review: 'A surprisingly rigorous study of absence. By centring an unknowable sound, the composition turns the listener into an active participant in its own unresolved mystery. The arrangement moves from children’s theatre to maximalist dance with complete conviction. Its central question has no answer, which is precisely why the work remains open, generous and inexhaustible.',
-      reviewer: 'P. Question', role: 'EDITOR AT LARGE', protected: true, listen: 'Ylvis The Fox What Does the Fox Say'
-    },
-    {
-      id: 'humps', rank: 7, title: 'My Humps', artist: 'The Black Eyed Peas', year: 2005,
-      genre: 'Dance-pop', release: 'Monkey Business', art: 'humps', short: 'MY HUMPS',
-      reviewTitle: 'Minimalism for maximum impact',
-      review: 'A peculiar exercise in negative space: the lyric circles a single idea while the production supplies an unexpectedly intricate framework of rhythmic interruptions. The track’s confidence is its compositional method. Rather than resolve its own absurdity, it repeats it until repetition becomes a form of arrangement. The result is a pop artefact of almost industrial durability.',
-      reviewer: 'R. Loop', role: 'RHYTHM & FORM', protected: false, listen: 'Black Eyed Peas My Humps'
-    },
-    {
-      id: 'baby', rank: 8, title: 'Baby', artist: 'Justin Bieber feat. Ludacris', year: 2010,
-      genre: 'Teen pop', release: 'My World 2.0', art: 'baby', short: 'BABY',
-      reviewTitle: 'A hook in its natural habitat',
-      review: 'The chorus arrives with the inevitability of a public monument. Its melodic line is almost aggressively legible, but that clarity is the point: the song turns a small emotional vocabulary into a large communal event. The guest verse widens the frame without disturbing its centre of gravity. A case study in the engineering of collective memory.',
-      reviewer: 'C. Chorus', role: 'POP MUSIC EDITOR', protected: false, listen: 'Justin Bieber Baby Ludacris'
-    },
-    {
-      id: 'ding', rank: 9, title: 'Ding Dong Song', artist: 'Günther', year: 2004,
-      genre: 'Eurodance', release: 'Pleasureman', art: 'ding', short: 'DING DONG',
-      reviewTitle: 'A door left permanently open',
-      review: 'The work is built around a motif so direct that it almost becomes theoretical. With each return, the refrain sheds another layer of conventional meaning and approaches something closer to pure phonetic sculpture. Its synthetic sheen is not a period detail but an artistic commitment. Few records have been so comfortable occupying their own strange little universe.',
-      reviewer: 'V. Refrain', role: 'DANCE ARCHIVE', protected: true, listen: 'Gunther Ding Dong Song'
-    },
-    {
-      id: 'feldman', rank: 10, title: 'Go 4 It', artist: 'Corey Feldman', year: 2016,
-      genre: 'Experimental pop', release: 'Angelic 2 the Core', art: 'feldman', short: 'GO 4 IT',
-      reviewTitle: 'The limits of the possible',
-      review: 'An ambitious collision of styles, gestures and competing musical realities. The track refuses the comfort of a single interpretive route, instead presenting its ideas at full volume and without apology. It is an unusually complete expression of artistic self-belief. To hear it once is to understand that the boundaries of pop were always more negotiable than we assumed.',
-      reviewer: 'N. Frontier', role: 'SPECIAL PROJECTS', protected: false, listen: 'Corey Feldman Go 4 It'
-    }
-  ];
+  const TRACKS = window.SNOBRATE_CATALOG || [];
+  const SPECIAL_TRACKS = window.SNOBRATE_SPECIALS || [];
 
   const storageKey = 'snobrate:ratings:v1';
   const state = { view: 'chart', sort: 'rank', query: '', activeTrack: null, selectedRating: null, toastTimer: null, ratings: {} };
@@ -160,7 +90,7 @@
   }
 
   function renderHall() {
-    const protectedTracks = TRACKS.filter((track) => track.protected);
+    const protectedTracks = SPECIAL_TRACKS.filter((track) => track.protected);
     $('#hall-list').innerHTML = protectedTracks.map((track) =>
       '<div class="hall-entry">' + artwork(track) +
         '<span class="hall-entry__rank">' + String(track.rank).padStart(2, '0') + '</span>' +
@@ -193,7 +123,7 @@
   }
 
   function findTrack(id) {
-    return TRACKS.find((track) => track.id === id);
+    return TRACKS.find((track) => track.id === id) || SPECIAL_TRACKS.find((track) => track.id === id);
   }
 
   function closeModal() {
@@ -220,7 +150,13 @@
         '</div>' +
       '</div>' +
       '<div class="modal-review"><div class="modal-review__label">THE OFFICIAL CRITICAL RESPONSE</div><h3>' + escapeHtml(track.reviewTitle) + '</h3>' +
-        '<p>' + escapeHtml(track.review) + '</p><div class="modal-byline">BY ' + escapeHtml(track.reviewer.toUpperCase()) + ' · ' + escapeHtml(track.role) + '</div></div>' +
+        '<p>' + escapeHtml(track.review) + '</p><div class="modal-byline">BY ' + escapeHtml(track.reviewer.toUpperCase()) + ' · ' + escapeHtml(track.role) + '</div>' +
+        '<div class="source-facts">' +
+          (track.rank ? '<span>RYM ARCHIVE RANK <b>#' + String(track.rank).padStart(2,'0') + '</b> · 22 NOV 2022</span>' : '<span>PROTECTED CULTURAL PROPERTY</span>') +
+          (track.rymScore !== null && track.rymScore !== undefined ? '<span>RYM SCORE REPORTED <b>' + Number(track.rymScore).toFixed(2) + '/5</b> <a href="' + track.rymScoreSource + '" target="_blank" rel="noopener">SOURCE ↗</a></span>' : '') +
+          (track.aotyScore ? '<span>AOTY USER SCORE <b>' + track.aotyScore.score + '/100</b> · ' + Number(track.aotyScore.votes).toLocaleString('en-US') + ' RATINGS <a href="' + track.aotyScore.url + '" target="_blank" rel="noopener">SOURCE ↗</a></span>' : '') +
+          (track.reactionScore ? '<span>LADITUDE PERSONAL REACTION <b>' + escapeHtml(track.reactionScore) + '</b> · NOT A RYM AVERAGE</span>' : '') +
+        '</div></div>' +
       '<div class="modal-actions"><a class="button button--dark" href="https://www.youtube.com/results?search_query=' + listenQuery + '" target="_blank" rel="noopener noreferrer">Find a recording <span>↗</span></a>' +
         '<span class="modal-actions__hint">' + (yourVote ? 'YOUR BALLOT: ' + Number(yourVote).toFixed(1) + ' / 5' : 'YOUR OPINION MAY BE SUBMITTED') + '</span>' +
         '<button class="button button--dark" type="button" data-rate="' + track.id + '">Cast a ballot <span>＋</span></button></div>' +
