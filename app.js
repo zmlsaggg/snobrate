@@ -479,7 +479,7 @@
         '" data-rating="' + value.toFixed(1) + '">' + value.toFixed(1) + '</button>'
       ).join('') + '</div>' +
       '<div class="rate-panel__title rate-panel__review-title">Write a review <small>OPTIONAL · 1,200 CHARACTERS</small></div>' +
-      '<textarea id="community-review-input" maxlength="1200" placeholder="What works, what doesn't, and why?">' +
+      '<textarea id="community-review-input" maxlength="1200" placeholder="What works, what does not, and why?">' +
         escapeHtml(state.modalReview) + '</textarea>' +
       '<div class="rate-panel__footer"><span class="rate-panel__selected">SELECTED: <strong>' +
         (state.selectedRating !== null ? state.selectedRating.toFixed(1) : '—') + '</strong></span>' +
