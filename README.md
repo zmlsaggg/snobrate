@@ -1,24 +1,30 @@
 # snobrate
 
-**The canon, corrected.** A compact music-rating parody about records that deserve a more generous cultural reception.
-
-Snobrate borrows the visual language of editorial music databases: a ranked register, track dossiers, long-form criticism and a deliberately overconfident board of review. Its house rule is part of the joke: submitted scores below **4.0 / 5.0** are rejected, with a link to the relevant clause in the fictional policy.
+**The canon, corrected.** A satirical music archive that rehabilitates records the public has failed to appreciate.
 
 ## What is here
 
-- Ranked track register with search and year / artist sorting.
-- Individual track dossiers with original, fictional critical writing.
-- Long-form review index and a protected Hall of Fame.
-- Rating controls from 0.5 to 5.0. Ballots below 4.0 are rejected; accepted votes are stored in the current browser's localStorage.
-- Responsive editorial layout. No framework, build step, account system, API key or backend required.
+- A searchable, sortable 100-album historical chart.
+- Individual dossiers and original, fictional board reviews.
+- A separate Hall of Fame for protected pop artefacts, including Gummibär.
+- Rating controls from 0.5 to 5.0. Ballots below 4.0 are rejected by fictional Rule 03.
+- Accepted ballots are stored in the current browser's localStorage.
+- A static, responsive frontend with no build step, backend, account system or API key.
 
-## Catalogue note
+## Data provenance
 
-The starter catalogue is a **curated parody selection** of familiar novelty-pop and internet-era releases. It is not a verified export of Rate Your Music's all-time bottom chart, and Snobrate does not reproduce RYM user ratings, reviews or database records. The critical essays and the official 10.0 scores are original fictional content written for this project.
+The chart order is based on the archived **Rate Your Music's Top 100 Worst Albums of All Time** list preserved by ListChallenges, attributed there to RYM user Goblinscratch and dated to the week of **22 November 2022**. It is a historical snapshot, not a live RYM export.
+
+The supplied **Laditude — Bottom 100 RYM of all time (Reaction List)** text is treated as a separate listener's reaction log. Where a matching title is present, the dossier may display that listener's personal score as a separately attributed note. It is not presented as RYM's community average.
+
+Some dossiers include separately sourced figures:
+- RYM average scores are shown only where a third-party community post explicitly reports a value. They are labelled as reported, not as a verified live RYM export.
+- Album of the Year user scores and vote counts are a separate community dataset on a 0–100 scale. They are never represented as RYM scores.
+- The board's 10.0 score and reviews are fictional satire written for Snobrate.
 
 ## Run locally
 
-Open index.html in a browser, or serve the folder with any static file server:
+Open index.html in a browser, or serve this folder:
 
     python -m http.server 8000
 
@@ -26,15 +32,14 @@ Then visit http://localhost:8000.
 
 ## GitHub Pages
 
-In the repository, open **Settings → Pages** and choose **Deploy from a branch**, then select **main** and **/(root)**. The site is plain static files, so no build command or output directory is needed.
+A deployment workflow is included at .github/workflows/pages.yml. In the repository, open **Settings → Pages** and set **Build and deployment → Source** to **GitHub Actions** once. After that, every push to main deploys the static site automatically.
 
 ## Project files
 
 - index.html — page structure and accessible UI.
-- styles.css — responsive visual system and custom typographic cover art.
-- app.js — catalogue, search, sorting, dossiers, policy navigation and local voting.
+- styles.css — responsive visual system and typographic cover art.
+- catalog.js — historical chart data, score provenance and protected classics.
+- app.js — search, sorting, dossiers, policy navigation and local voting.
 - favicon.svg — Snobrate mark.
 
-## Scope
-
-This is a fictional satire, not an actual music-review authority or a legal privacy policy. Ratings live only in the browser where they are submitted; there is no shared community score or server-side account system in this edition.
+Snobrate is a fictional parody, not an actual music-review authority or a legal privacy policy. It does not import, store or claim to reproduce private RYM user accounts, ratings or reviews.
