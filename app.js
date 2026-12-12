@@ -227,7 +227,7 @@
         country: 'US',
         media: 'music',
         entity: 'album',
-        limit: '50',
+        limit: '200',
         lang: 'en_us',
         explicit: 'Yes',
         callback: callbackName
@@ -273,8 +273,21 @@
       return;
     }
     const now = Date.now();
-    const gap = Math.max(0, 1800 - (now - state.lastExternalRequest));
+    const cacheKey = 'snobrate:apple-search:' + query.trim().toLowerCase();
+    try {
+      const cached = JSON.parse(localStorage.getItem(cacheKey) || 'null');
+      if (cached && cached.savedAt && Date.now() - cached.savedAt < 30 * 60 * 1000 && Array.isArray(cached.rows)) {
+        if (requestToken !== state.searchToken || query !== state.query.trim()) return;
+        state.externalRows = cached.rows;
+        state.externalLoading = false;
+        renderChart();
+        await refreshStats(state.externalRows.map((item) => item.id));
+        return;
+      }
+    } catch (_) {}
+    const gap = Math.max(0, 3200 - (now - state.lastExternalRequest));
     if (gap) await new Promise((resolve) => window.setTimeout(resolve, gap));
+    if (requestToken !== state.searchToken || query !== state.query.trim()) return;
     state.lastExternalRequest = Date.now();
     state.externalLoading = true;
     renderChart();
@@ -285,14 +298,17 @@
       state.externalRows = (payload.results || [])
         .filter((item) => item.wrapperType === 'collection' && item.collectionType === 'Album' && item.collectionId)
         .map(normalizeAppleAlbum);
+      try { localStorage.setItem(cacheKey, JSON.stringify({ savedAt: Date.now(), rows: state.externalRows })); } catch (_) {}
       await refreshStats(state.externalRows.map((item) => item.id));
       state.externalError = state.externalRows.length ? '' : 'No Apple Music albums matched that search.';
     } catch (error) {
       if (requestToken !== state.searchToken || query !== state.query.trim()) return;
       state.externalError = error.message || 'Apple catalogue search failed.';
     } finally {
-      state.externalLoading = false;
-      renderChart();
+      if (requestToken === state.searchToken) {
+        state.externalLoading = false;
+        renderChart();
+      }
     }
   }
 
