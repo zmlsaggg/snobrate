@@ -1,20 +1,20 @@
 # snobrate
 
-**The canon, corrected.** A satirical album archive with a real community-rating layer.
+**The canon, corrected.** A satirical album archive with a community-rating layer.
 
 ## Catalogue
 
 - The complete 100-position historical **RYM Bottom 100** snapshot by RYM user Goblinscratch, mirrored by ListChallenges and dated 22 November 2022.
-- A separate 24-release low-score index, combining a third-party historical table of RYM weighted scores / user counts with AOTY user-score / review-count data.
+- A separate 73-entry low-score index, combining RYM weighted scores / user counts, AOTY user scores / review counts, and AOTY critic scores / critic-review counts.
 - The supplied Laditude reaction log is displayed only as that listener's personal reaction, never as a RYM community average.
 - Live album discovery from Apple's iTunes Search API: up to 200 album results per search, with artwork, artist, release date, genre and an Apple Music link.
 - Apple metadata searches are cached for 30 minutes and paced to stay under Apple's approximate 20-calls-per-minute guidance.
 
-The RYM chart order, RYM score snapshots, AOTY user scores and Laditude reactions are **separate datasets**. The first is a November 2022 chart snapshot; the numeric scores come from an external historical aggregation, not a live RYM export. AOTY uses a separate 0–100 user-score scale. Snobrate's own score is independent from all of them.
+The chart order, RYM score snapshots, AOTY user scores, AOTY critic scores and Laditude reactions are **separate datasets**. The first is a November 2022 RYM chart snapshot; the numeric scores come from third-party historical tables, not a live RYM export. AOTY user score and critic score both use a separate 0–100 scale; their review counts refer to different populations. Snobrate's own score is independent from all of them.
 
 ## Ratings and reviews
 
-The Snobrate community score is the arithmetic mean of accepted visitor ratings on a **0.5–5.0** scale. Each visitor can update their own vote for an album; the new vote replaces their previous one. Reviews are optional, but when supplied they appear in the album dossier and in **Long Form**. Editorial notes are labelled fictional and do not affect the community average.
+The Snobrate community score is the arithmetic mean of accepted visitor ratings on a **0.5–5.0** scale. Each visitor can update their own vote for an album; the new vote replaces their previous one. Reviews are optional, but when supplied they appear in the album dossier and in **Long Form**. Editorial notes on the historical chart are labelled fictional and do not affect the community average.
 
 The satirical House Rule 03 remains active: ratings below **4.0** are rejected. Consequently accepted Snobrate averages are intentionally restricted to 4.0–5.0.
 
@@ -48,7 +48,7 @@ The workflow at `.github/workflows/pages.yml` deploys the static site to GitHub 
 
 - `index.html` — page structure and accessible UI.
 - `styles.css` — responsive visual system, artwork and automatic night theme.
-- `catalog.js` — historical RYM archive, third-party score snapshots and extra low-score index.
+- `catalog.js` — historical RYM archive, third-party user/critic score snapshots and expanded low-score index.
 - `app.js` — search, sorting, album dossiers, ratings and review feed.
 - `community.js` — shared Supabase integration and local fallback.
 - `supabase-config.js` — public Supabase URL and anon/publishable key.
