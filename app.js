@@ -16,6 +16,7 @@
     externalError: '',
     searchTimer: null,
     jsonpCounter: 0,
+    searchToken: 0,
     selectedRating: null,
     activeTrack: null,
     modalReview: '',
@@ -134,6 +135,7 @@
       const next = await community.getStats(uniqueIds);
       Object.assign(state.stats, next || {});
       if (state.view === 'chart') renderChart();
+      if (state.view === 'reviews') renderReviews();
       updateSpotlight();
     } catch (error) {
       console.warn('[Snobrate] Stats refresh failed.', error);
@@ -201,7 +203,7 @@
     $('#track-rows').innerHTML = output;
     $('#empty-state').textContent = state.externalLoading ? 'Searching the Apple music catalogue…' :
       state.externalError ? state.externalError : 'No records found. Try another artist or album.';
-    $('#empty-state').hidden = total > 0;
+    $('#empty-state').hidden = total > 0 || state.externalLoading;
   }
 
   function appleSearch(query) {
@@ -264,6 +266,7 @@
   async function searchExternal(query) {
     state.externalRows = [];
     state.externalError = '';
+    const requestToken = ++state.searchToken;
     if (query.trim().length < 2) {
       state.externalLoading = false;
       renderChart();
@@ -278,12 +281,14 @@
     updateCommunityMode();
     try {
       const payload = await appleSearch(query);
+      if (requestToken !== state.searchToken || query !== state.query.trim()) return;
       state.externalRows = (payload.results || [])
         .filter((item) => item.wrapperType === 'collection' && item.collectionType === 'Album' && item.collectionId)
         .map(normalizeAppleAlbum);
       await refreshStats(state.externalRows.map((item) => item.id));
       state.externalError = state.externalRows.length ? '' : 'No Apple Music albums matched that search.';
     } catch (error) {
+      if (requestToken !== state.searchToken || query !== state.query.trim()) return;
       state.externalError = error.message || 'Apple catalogue search failed.';
     } finally {
       state.externalLoading = false;
@@ -291,19 +296,28 @@
     }
   }
 
-  function renderReviews() {
-    $('#review-list').innerHTML = TRACKS.map((track) => {
-      const stat = statFor(track.id);
-      return '<article class="review-card">' +
-        '<div class="review-card__top">' + artwork(track) +
-          '<div class="review-card__track"><b>' + escapeHtml(track.title) + '</b><span>' +
-            escapeHtml(track.artist.toUpperCase()) + ' · ' + track.year + '</span></div>' +
-          '<span class="review-card__score">' + (stat.count && stat.average !== null ? Number(stat.average).toFixed(2) : '—') + '</span>' +
+  async function renderReviews() {
+    const target = $('#review-list');
+    target.innerHTML = '<div class="community-empty">Loading community reviews…</div>';
+    const reviews = community && community.getRecentReviews ? await community.getRecentReviews() : [];
+    if (!reviews.length) {
+      target.innerHTML = '<div class="reviews-empty"><div class="eyebrow"><span class="eyebrow__line"></span> THE COMMUNITY RECORD</div><h2>No reviews yet.</h2><p>The first written review will appear here. Open an album, rate it and leave a note.</p><button class="button button--dark" type="button" data-view="chart">Browse the archive <span>↗</span></button></div>';
+      return;
+    }
+    target.innerHTML = reviews.map((review) => {
+      const track = findTrack(review.album_id);
+      const title = track ? track.title : 'Archived album';
+      const artist = track ? track.artist : review.album_id;
+      return '<article class="review-card review-card--community">' +
+        '<div class="review-card__top">' +
+          (track ? artwork(track) : '<div class="review-card__placeholder">SR</div>') +
+          '<div class="review-card__track"><b>' + escapeHtml(title) + '</b><span>' +
+            escapeHtml(String(artist).toUpperCase()) + '</span></div>' +
+          '<span class="review-card__score">' + Number(review.score).toFixed(1) + '/5</span>' +
         '</div>' +
-        '<h2>' + escapeHtml(track.reviewTitle || 'Editorial note') + '</h2>' +
-        '<p>' + escapeHtml(track.review || 'This album is in the catalogue. Community reviews are welcome.') + '</p>' +
-        '<div class="review-card__byline"><span>FICTIONAL EDITORIAL NOTE</span><span>NOT A USER REVIEW</span></div>' +
-        '<button class="text-button" type="button" data-track="' + escapeHtml(track.id) + '">Open dossier <span>↗</span></button>' +
+        '<p class="review-card__community-text">' + escapeHtml(review.review) + '</p>' +
+        '<div class="review-card__byline"><span>COMMUNITY REVIEW</span><span>' + fmtDate(review.created_at) + '</span></div>' +
+        (track ? '<button class="text-button" type="button" data-track="' + escapeHtml(track.id) + '">Open album <span>↗</span></button>' : '') +
       '</article>';
     }).join('');
   }
@@ -551,6 +565,7 @@
 
   $('#catalog-search').addEventListener('input', (event) => {
     state.query = event.target.value;
+    state.searchToken++;
     state.externalRows = [];
     state.externalError = '';
     renderChart();
