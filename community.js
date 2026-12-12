@@ -7,6 +7,7 @@
   const localKey = 'snobrate:community-v2';
   let client = null;
   let identityPromise = null;
+  let backendAvailable = Boolean(configured && window.supabase && typeof window.supabase.createClient === 'function');
 
   if (configured && window.supabase && typeof window.supabase.createClient === 'function') {
     client = window.supabase.createClient(config.url, config.anonKey, {
@@ -69,6 +70,7 @@
         await ensureIdentity();
         const { data, error } = await client.rpc('snobrate_album_stats', { p_album_ids: albumIds });
         if (error) throw error;
+        backendAvailable = true;
         const output = {};
         for (const row of data || []) {
           output[row.album_id] = {
@@ -93,6 +95,7 @@
         for (const id of albumIds) output[id] = output[id] || { average: null, count: 0, reviewCount: 0, myVote: null };
         return output;
       } catch (error) {
+        backendAvailable = false;
         console.warn('[Snobrate] Shared ratings unavailable; using local mode.', error);
         return localStats(albumIds);
       }
@@ -111,8 +114,10 @@
           .order('created_at', { ascending: false })
           .limit(30);
         if (error) throw error;
+        backendAvailable = true;
         return (data || []).filter((row) => row.review && row.review.trim());
       } catch (error) {
+        backendAvailable = false;
         console.warn('[Snobrate] Could not load shared reviews.', error);
       }
     }
@@ -133,8 +138,10 @@
           .order('created_at', { ascending: false })
           .limit(100);
         if (error) throw error;
+        backendAvailable = true;
         return (data || []).filter((row) => row.review && row.review.trim());
       } catch (error) {
+        backendAvailable = false;
         console.warn('[Snobrate] Could not load recent shared reviews.', error);
       }
     }
@@ -168,6 +175,7 @@
         if (error) throw error;
         const stats = await getStats([albumId]);
         const reviews = await getReviews(albumId);
+        backendAvailable = true;
         return { mode: 'shared', stats: stats[albumId], reviews };
       } catch (error) {
         console.warn('[Snobrate] Shared vote failed.', error);
@@ -191,8 +199,8 @@
   }
 
   window.SnobrateCommunity = {
-    configured: Boolean(client),
-    mode: client ? 'shared' : 'local',
+    get configured() { return backendAvailable; },
+    get mode() { return backendAvailable ? 'shared' : 'local'; },
     getStats,
     getReviews,
     getRecentReviews,
