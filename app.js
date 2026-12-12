@@ -40,7 +40,7 @@
   }
 
   function allKnownTracks() {
-    return TRACKS.concat(SPECIAL_TRACKS, state.externalRows);
+    return TRACKS.concat(window.SNOBRATE_SCORE_INDEX || [], SPECIAL_TRACKS, state.externalRows);
   }
 
   function findTrack(id) {
@@ -175,13 +175,14 @@
     const stat = statFor(track.id);
     const vote = stat.myVote;
     const rank = external ? '<span class="track-rank track-rank--new">NEW</span>' :
-      '<span class="track-rank">' + String(track.rank).padStart(2, '0') + '</span>';
+      track.rank ? '<span class="track-rank">' + String(track.rank).padStart(2, '0') + '</span>' :
+      '<span class="track-rank track-rank--new">INDEX</span>';
     return '<div class="track-row" role="row">' +
       rank +
       '<div class="track-release" role="button" tabindex="0" data-track="' + escapeHtml(track.id) + '">' +
         artwork(track) +
         '<div class="track-release__copy"><strong>' + escapeHtml(track.title) + '</strong><span>' +
-          escapeHtml(track.artist) + (external ? ' · APPLE CATALOGUE' : '') + '</span></div>' +
+          escapeHtml(track.artist) + (external ? ' · APPLE CATALOGUE' : track.indexLabel ? ' · ' + escapeHtml(track.indexLabel) : '') + '</span></div>' +
       '</div>' +
       '<div class="track-meta"><strong>' + escapeHtml(String(track.genre || 'UNKNOWN').toUpperCase()) + '</strong><span>' +
         escapeHtml(String(track.year || '—')) + '</span></div>' +
@@ -194,14 +195,25 @@
 
   function renderChart() {
     const rows = getFilteredTracks();
+    const query = state.query.trim().toLowerCase();
+    const indexRows = (window.SNOBRATE_SCORE_INDEX || []).filter((track) => {
+      if (!query) return true;
+      return [track.title, track.artist, track.genre, track.year].join(' ').toLowerCase().includes(query);
+    });
+    const baseKeys = rows.map((track) => (track.title + ' ' + track.artist).toLowerCase());
+    const filteredIndex = indexRows.filter((track) => !baseKeys.includes((track.title + ' ' + track.artist).toLowerCase()));
+    const knownKeys = baseKeys.concat(filteredIndex.map((track) => (track.title + ' ' + track.artist).toLowerCase()));
     const online = state.externalRows.filter((track) => {
       const key = (track.title + ' ' + track.artist).toLowerCase();
-      return !rows.some((item) => (item.title + ' ' + item.artist).toLowerCase() === key);
+      return !knownKeys.includes(key);
     });
-    const total = rows.length + online.length;
+    const total = rows.length + filteredIndex.length + online.length;
     $('#result-count').textContent = String(total).padStart(2, '0') + ' RESULTS';
-    $('#empty-state').hidden = total > 0 || state.externalLoading;
     let output = rows.map((track) => makeTrackRow(track, false)).join('');
+    if (filteredIndex.length) {
+      output += '<div class="track-source-divider">LOW-SCORE INDEX <small>ADDITIONAL RYM / AOTY ENTRIES · THIRD-PARTY HISTORICAL SNAPSHOTS</small></div>';
+      output += filteredIndex.map((track) => makeTrackRow(track, false)).join('');
+    }
     if (online.length) {
       output += '<div class="track-source-divider">APPLE CATALOGUE <small>LIVE SEARCH · ' +
         online.length + ' ALBUMS · EXTERNAL METADATA</small></div>';
@@ -379,6 +391,7 @@
   function sourceFacts(track) {
     let output = '';
     if (track.rank) output += '<span>HISTORICAL RYM CHART POSITION <b>#' + String(track.rank).padStart(2, '0') + '</b> · 22 NOV 2022</span>';
+    if (track.indexLabel) output += '<span>ADDITIONAL DATASET <b>' + escapeHtml(track.indexLabel) + '</b> · THIRD-PARTY HISTORICAL SNAPSHOT</span>';
     if (track.rymScore !== null && track.rymScore !== undefined) {
       output += '<span>RYM THIRD-PARTY SNAPSHOT <b>' + Number(track.rymScore).toFixed(2) +
         '/5</b>' + (track.rymUsers ? ' · ' + Number(track.rymUsers).toLocaleString('en-US') + ' USERS' : '') +
@@ -387,7 +400,7 @@
     }
     if (track.aotyScore) {
       output += '<span>AOTY USER SCORE <b>' + track.aotyScore.score + '/100</b> · ' +
-        Number(track.aotyScore.votes).toLocaleString('en-US') + ' RATINGS <a href="' +
+        Number(track.aotyScore.reviews || track.aotyScore.votes || 0).toLocaleString('en-US') + ' REVIEWS <a href="' +
         escapeHtml(track.aotyScore.url) + '" target="_blank" rel="noopener">SOURCE ↗</a></span>';
     }
     if (track.reactionScore) {
@@ -439,7 +452,7 @@
     const link = track.itunesUrl ||
       ('https://www.youtube.com/results?search_query=' + encodeURIComponent((track.artist || '') + ' ' + track.title));
     const linkLabel = track.itunesUrl ? 'Open in Apple Music' : 'Find a recording';
-    const rankLabel = track.rank ? 'RYM ARCHIVE / ' + String(track.rank).padStart(2, '0') : 'CATALOGUE ENTRY';
+    const rankLabel = track.rank ? 'RYM ARCHIVE / ' + String(track.rank).padStart(2, '0') : (track.indexLabel || 'CATALOGUE ENTRY');
     $('#modal-content').innerHTML =
       '<div class="modal-track-head">' +
         artwork(track, true) +
@@ -636,7 +649,7 @@
     renderChart();
     updateCommunityMode();
     updateSpotlight();
-    const ids = TRACKS.concat(SPECIAL_TRACKS).map((track) => track.id);
+    const ids = TRACKS.concat(window.SNOBRATE_SCORE_INDEX || [], SPECIAL_TRACKS).map((track) => track.id);
     await refreshStats(ids);
     updateCommunityMode();
   }
