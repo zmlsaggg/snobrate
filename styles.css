@@ -583,3 +583,15 @@ body[data-theme="dark"] .toast { background:#080a07; border:1px solid #394230; }
   .topbar__right { gap:8px; }
   .theme-toggle { font-size:7px; }
 }
+
+
+.reviews-empty { grid-column:1/-1; min-height:260px; border:1px solid var(--line); background:var(--white); padding:28px; display:flex; flex-direction:column; align-items:flex-start; justify-content:center; }
+.reviews-empty h2 { font:700 29px var(--serif); margin:14px 0 6px; }
+.reviews-empty p { color:var(--muted); font-size:11px; line-height:1.6; margin-bottom:16px; }
+.review-card--community { min-height:190px; }
+.review-card__community-text { white-space:pre-wrap; overflow-wrap:anywhere; }
+.review-card__placeholder { width:46px; height:46px; display:grid; place-items:center; background:var(--ink); color:var(--acid); font:11px var(--mono); }
+.rate-panel__review-title { margin-top:17px; margin-bottom:8px; display:flex; justify-content:space-between; align-items:baseline; gap:8px; }
+.rate-panel__review-title small { font:7px var(--mono); letter-spacing:.06em; color:#9a9f91; }
+body[data-theme="dark"] .reviews-empty { background:var(--white); }
+body[data-theme="dark"] .review-card__placeholder { background:#e0e7ce; color:#28331c; }
