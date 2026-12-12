@@ -168,6 +168,14 @@
     if (state.sort === 'year') rows.sort((a, b) => a.year - b.year || a.rank - b.rank);
     if (state.sort === 'artist') rows.sort((a, b) => a.artist.localeCompare(b.artist));
     if (state.sort === 'rank') rows.sort((a, b) => a.rank - b.rank);
+    if (state.sort === 'score') rows.sort((a, b) => {
+      const score = (track) => track.rymScore ?? (track.aotyScore ? track.aotyScore.score / 20 : Number.POSITIVE_INFINITY);
+      return score(a) - score(b) || a.rank - b.rank;
+    });
+    if (state.sort === 'votes') rows.sort((a, b) => {
+      const votes = (track) => track.rymUsers ?? (track.aotyScore ? track.aotyScore.reviews : Number.POSITIVE_INFINITY);
+      return votes(a) - votes(b) || a.rank - b.rank;
+    });
     return rows;
   }
 
@@ -199,6 +207,19 @@
     const indexRows = (window.SNOBRATE_SCORE_INDEX || []).filter((track) => {
       if (!query) return true;
       return [track.title, track.artist, track.genre, track.year].join(' ').toLowerCase().includes(query);
+    }).sort((a, b) => {
+      if (state.sort === 'artist') return a.artist.localeCompare(b.artist);
+      if (state.sort === 'year') return (a.year || 0) - (b.year || 0);
+      if (state.sort === 'votes') {
+        const votes = (track) => track.rymUsers ?? (track.aotyScore ? track.aotyScore.reviews : Number.POSITIVE_INFINITY);
+        return votes(a) - votes(b);
+      }
+      if (state.sort === 'score') {
+        const score = (track) => track.rymScore ?? (track.aotyScore ? track.aotyScore.score / 20 : Number.POSITIVE_INFINITY);
+        return score(a) - score(b);
+      }
+      return (a.rymScore ?? (a.aotyScore ? a.aotyScore.score / 20 : Number.POSITIVE_INFINITY)) -
+        (b.rymScore ?? (b.aotyScore ? b.aotyScore.score / 20 : Number.POSITIVE_INFINITY));
     });
     const baseKeys = rows.map((track) => (track.title + ' ' + track.artist).toLowerCase());
     const filteredIndex = indexRows.filter((track) => !baseKeys.includes((track.title + ' ' + track.artist).toLowerCase()));
