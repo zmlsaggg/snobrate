@@ -8,7 +8,10 @@
   <title>snobrate — the canon, corrected</title>
   <link rel="icon" type="image/svg+xml" href="./favicon.svg">
   <link rel="stylesheet" href="./styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2" defer></script>
+  <script src="./supabase-config.js" defer></script>
   <script src="./catalog.js" defer></script>
+  <script src="./community.js" defer></script>
   <script src="./app.js" defer></script>
 </head>
 <body>
@@ -23,6 +26,7 @@
         <span class="edition">VOL. 01 <i>—</i> 2026</span>
         <span class="topbar__divider"></span>
         <span class="topbar__status">NO BAD TAKES ACCEPTED</span>
+        <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Toggle colour theme">◐ <span id="theme-label">AUTO</span></button>
       </div>
     </header>
 
@@ -66,16 +70,17 @@
             </div>
             <div class="masthead__meta">
               <div class="meta-block"><span>OUR POSITION</span><strong>UNCOMPROMISING</strong></div>
-              <div class="meta-block"><span>THE CURRENT STANDARD</span><strong>10.0 <small>/ 10</small></strong></div>
+              <div class="meta-block"><span>THE CURRENT STANDARD</span><strong>0–5 <small>COMMUNITY SCALE</small></strong></div>
             </div>
           </div>
 
           <div class="toolbar">
             <label class="searchbox">
               <svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.7" cy="8.7" r="5.8"></circle><path d="m13 13 4 4"></path></svg>
-              <input id="catalog-search" type="search" placeholder="Search artist, track, or genre" autocomplete="off">
+              <input id="catalog-search" type="search" placeholder="Search archived releases + the Apple Music catalogue…" autocomplete="off">
               <kbd>/</kbd>
             </label>
+            <span class="catalog-source-status" id="catalog-source-status">APPLE CATALOGUE · READY TO SEARCH</span>
             <div class="toolbar__filters">
               <span class="toolbar__label">SORT BY</span>
               <button class="sort-button is-selected" data-sort="rank">RANK <span>↓</span></button>
@@ -91,7 +96,7 @@
                 <span class="artwork__word">GUMMY<br>BEAR</span>
                 <span class="artwork__footer">A MASTERWORK IN MOTION</span>
               </div>
-              <span class="spotlight__art-caption">THE FOUNDATIONAL TEXT <i>01 / 10</i></span>
+              <span class="spotlight__art-caption">PROTECTED CLASSIC <i>01 / 10</i></span>
             </div>
             <div class="spotlight__body">
               <div class="spotlight__topline"><span class="pill pill--lime">EDITOR'S SELECTION</span><span class="spotlight__date">FILED 2007 · REVISITED 2026</span></div>
@@ -100,7 +105,7 @@
                   <div class="track-kicker">GUMMIBÄR <span>·</span> EURODANCE</div>
                   <h2>I'm a Gummy Bear<br><em>(The Gummy Bear Song)</em></h2>
                 </div>
-                <div class="score-stamp"><strong>10.0</strong><span>OFFICIAL SCORE</span></div>
+                <div class="score-stamp"><strong id="spotlight-score">—</strong><span id="spotlight-votes">NO RATINGS / 5</span></div>
               </div>
               <p class="spotlight__review">A radical rethinking of the body as rhythm. Its elastic arrangement, fearless melodic repetition and complete refusal to explain itself make this less a song than a permanent condition.</p>
               <div class="spotlight__bottom">
@@ -115,9 +120,9 @@
             <div class="section-heading__aside"><span class="result-count" id="result-count">09 ENTRIES</span><span class="section-heading__rule"></span><span class="section-heading__mark">↘</span></div>
           </div>
 
-          <div class="track-table" role="table" aria-label="All time top tracks">
+          <div class="track-table" role="table" aria-label="Historical low-rated album archive and live search results">
             <div class="track-table__head" role="row">
-              <span>RYM '22</span><span>RELEASE</span><span>GENRE / YEAR</span><span>OFFICIAL</span><span>YOUR VOTE</span>
+              <span>RYM '22</span><span>RELEASE</span><span>GENRE / YEAR</span><span>COMMUNITY</span><span>YOUR VOTE</span>
             </div>
             <div id="track-rows"></div>
             <div class="empty-state" id="empty-state" hidden>No records found. The archive is not infinite.</div>
