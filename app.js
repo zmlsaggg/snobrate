@@ -3,45 +3,151 @@
 
   const TRACKS = window.SNOBRATE_CATALOG || [];
   const SPECIAL_TRACKS = window.SNOBRATE_SPECIALS || [];
-
-  const storageKey = 'snobrate:ratings:v1';
-  const state = { view: 'chart', sort: 'rank', query: '', activeTrack: null, selectedRating: null, toastTimer: null, ratings: {} };
+  const community = window.SnobrateCommunity || null;
   const $ = (selector, root = document) => root.querySelector(selector);
   const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 
+  const state = {
+    view: 'chart',
+    sort: 'rank',
+    query: '',
+    externalRows: [],
+    externalLoading: false,
+    externalError: '',
+    searchTimer: null,
+    jsonpCounter: 0,
+    selectedRating: null,
+    activeTrack: null,
+    modalReview: '',
+    stats: {},
+    currentReviews: [],
+    toastTimer: null,
+    lastExternalRequest: 0
+  };
+
   function escapeHtml(value) {
-    return String(value).replace(/[&<>"']/g, (char) => ({
+    return String(value ?? '').replace(/[&<>"']/g, (char) => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
     }[char]));
   }
 
-  function loadRatings() {
-    try {
-      const parsed = JSON.parse(localStorage.getItem(storageKey) || '{}');
-      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) state.ratings = parsed;
-    } catch (error) {
-      state.ratings = {};
-    }
+  function fmtDate(value) {
+    if (!value) return 'RECENTLY';
+    const date = new Date(value);
+    if (Number.isNaN(date.getTime())) return 'RECENTLY';
+    return date.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }).toUpperCase();
   }
 
-  function saveRatings() {
-    try {
-      localStorage.setItem(storageKey, JSON.stringify(state.ratings));
-      return true;
-    } catch (error) {
-      showToast('This browser blocked local storage. Your rating was not saved.');
-      return false;
+  function allKnownTracks() {
+    return TRACKS.concat(SPECIAL_TRACKS, state.externalRows);
+  }
+
+  function findTrack(id) {
+    return allKnownTracks().find((track) => track.id === id) || null;
+  }
+
+  function statFor(id) {
+    return state.stats[id] || { average: null, count: 0, reviewCount: 0, myVote: null };
+  }
+
+  function scoreMarkup(id) {
+    const stat = statFor(id);
+    if (stat.count > 0 && stat.average !== null && stat.average !== undefined) {
+      return '<div class="track-score">' + Number(stat.average).toFixed(2) + '<small>' +
+        stat.count + ' ' + (stat.count === 1 ? 'VOTE' : 'VOTES') + ' / 5</small></div>';
     }
+    return '<div class="track-score track-score--empty">—<small>NO VOTES</small></div>';
   }
 
   function artwork(track, large = false) {
-    const words = track.short.split(' ');
+    const classes = 'artwork artwork--' + escapeHtml(track.art || 'gummy') +
+      (track.artworkUrl ? ' artwork--remote' : '') + (large ? ' artwork--large' : '');
+    if (track.artworkUrl) {
+      return '<div class="' + classes + '" aria-hidden="true"><img class="artwork__image" src="' +
+        escapeHtml(track.artworkUrl) + '" alt="" loading="lazy" referrerpolicy="no-referrer"></div>';
+    }
+    const words = String(track.short || track.title || 'RELEASE').split(' ');
     const coverText = words.length > 1 ? words.slice(0, 2).join('<br>') : words[0];
-    return '<div class="artwork artwork--' + track.art + (large ? ' artwork--large' : '') + '" aria-hidden="true">' +
-      '<span class="artwork__serial">SR / ' + String(track.rank).padStart(3, '0') + '</span>' +
+    return '<div class="' + classes + '" aria-hidden="true">' +
+      '<span class="artwork__serial">SR / ' + String(track.rank || 'NEW').padStart(3, '0') + '</span>' +
       '<i class="art-shape"></i><b class="art-shape-two"></b>' +
-      '<span class="artwork__word">' + coverText + '</span>' +
+      '<span class="artwork__word">' + escapeHtml(coverText) + '</span>' +
       '<span class="artwork__footer">SNOBRATE MASTER REGISTER</span></div>';
+  }
+
+  function setTheme(mode, persist = true) {
+    const selected = ['auto', 'dark', 'light'].includes(mode) ? mode : 'auto';
+    let dark = selected === 'dark';
+    if (selected === 'auto') {
+      const hour = new Date().getHours();
+      dark = hour >= 19 || hour < 7;
+    }
+    document.body.dataset.theme = dark ? 'dark' : 'light';
+    document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+    const label = $('#theme-label');
+    const button = $('#theme-toggle');
+    if (label) label.textContent = selected.toUpperCase();
+    if (button) button.setAttribute('aria-label', 'Colour theme: ' + selected + '. Click to change.');
+    if (persist) {
+      try { localStorage.setItem('snobrate:theme', selected); } catch (_) {}
+    }
+  }
+
+  function initTheme() {
+    let saved = 'auto';
+    try { saved = localStorage.getItem('snobrate:theme') || 'auto'; } catch (_) {}
+    setTheme(saved, false);
+    $('#theme-toggle')?.addEventListener('click', () => {
+      const current = $('#theme-label')?.textContent?.toLowerCase() || 'auto';
+      const next = current === 'auto' ? 'dark' : current === 'dark' ? 'light' : 'auto';
+      setTheme(next);
+    });
+    window.setInterval(() => {
+      const mode = (() => { try { return localStorage.getItem('snobrate:theme') || 'auto'; } catch (_) { return 'auto'; } })();
+      if (mode === 'auto') setTheme('auto', false);
+    }, 10 * 60 * 1000);
+  }
+
+  function showToast(message, withPolicy = false) {
+    const toast = $('#toast');
+    $('#toast-message').textContent = message;
+    $('#toast-action').hidden = !withPolicy;
+    toast.hidden = false;
+    if (state.toastTimer) window.clearTimeout(state.toastTimer);
+    state.toastTimer = window.setTimeout(() => { toast.hidden = true; }, 9000);
+  }
+
+  function updateCommunityMode() {
+    const status = $('#catalog-source-status');
+    if (!status) return;
+    const shared = community && community.mode === 'shared';
+    status.innerHTML = shared
+      ? '<span class="community-mode is-shared">SHARED COMMUNITY RATINGS</span>'
+      : '<span class="community-mode">LOCAL MODE · THIS BROWSER</span>';
+  }
+
+  async function refreshStats(ids) {
+    if (!community) return;
+    const uniqueIds = Array.from(new Set(ids.filter(Boolean)));
+    if (!uniqueIds.length) return;
+    try {
+      const next = await community.getStats(uniqueIds);
+      Object.assign(state.stats, next || {});
+      if (state.view === 'chart') renderChart();
+      updateSpotlight();
+    } catch (error) {
+      console.warn('[Snobrate] Stats refresh failed.', error);
+    }
+  }
+
+  function updateSpotlight() {
+    const track = SPECIAL_TRACKS[0];
+    if (!track) return;
+    const stat = statFor(track.id);
+    const score = $('#spotlight-score');
+    const count = $('#spotlight-votes');
+    if (score) score.textContent = stat.count && stat.average !== null ? Number(stat.average).toFixed(2) : '—';
+    if (count) count.textContent = stat.count ? stat.count + ' COMMUNITY VOTES / 5' : 'NO COMMUNITY VOTES / 5';
   }
 
   function getFilteredTracks() {
@@ -56,46 +162,160 @@
     return rows;
   }
 
+  function makeTrackRow(track, external = false) {
+    const stat = statFor(track.id);
+    const vote = stat.myVote;
+    const rank = external ? '<span class="track-rank track-rank--new">NEW</span>' :
+      '<span class="track-rank">' + String(track.rank).padStart(2, '0') + '</span>';
+    return '<div class="track-row" role="row">' +
+      rank +
+      '<div class="track-release" role="button" tabindex="0" data-track="' + escapeHtml(track.id) + '">' +
+        artwork(track) +
+        '<div class="track-release__copy"><strong>' + escapeHtml(track.title) + '</strong><span>' +
+          escapeHtml(track.artist) + (external ? ' · APPLE CATALOGUE' : '') + '</span></div>' +
+      '</div>' +
+      '<div class="track-meta"><strong>' + escapeHtml(String(track.genre || 'UNKNOWN').toUpperCase()) + '</strong><span>' +
+        escapeHtml(String(track.year || '—')) + '</span></div>' +
+      scoreMarkup(track.id) +
+      '<div class="track-user-vote">' + (vote !== null && vote !== undefined
+        ? '<span>' + Number(vote).toFixed(1) + ' ✓</span>'
+        : '<button type="button" data-rate="' + escapeHtml(track.id) + '">RATE ＋</button>') + '</div>' +
+    '</div>';
+  }
+
   function renderChart() {
     const rows = getFilteredTracks();
-    $('#result-count').textContent = String(rows.length).padStart(2, '0') + ' ENTRIES';
-    $('#empty-state').hidden = rows.length > 0;
-    $('#track-rows').innerHTML = rows.map((track) => {
-      const vote = state.ratings[track.id];
-      return '<div class="track-row" role="row">' +
-        '<span class="track-rank">' + String(track.rank).padStart(2, '0') + '</span>' +
-        '<div class="track-release" role="button" tabindex="0" data-track="' + track.id + '">' +
-          artwork(track) +
-          '<div class="track-release__copy"><strong>' + escapeHtml(track.title) + '</strong><span>' + escapeHtml(track.artist) + '</span></div>' +
-        '</div>' +
-        '<div class="track-meta"><strong>' + escapeHtml(track.genre.toUpperCase()) + '</strong><span>' + track.year + '</span></div>' +
-        '<div class="track-score">10.0<small>BOARD</small></div>' +
-        '<div class="track-user-vote">' + (vote ? '<span>' + Number(vote).toFixed(1) + ' ✓</span>' : '<button type="button" data-rate="' + track.id + '">RATE ＋</button>') + '</div>' +
-      '</div>';
-    }).join('');
+    const online = state.externalRows.filter((track) => {
+      const key = (track.title + ' ' + track.artist).toLowerCase();
+      return !rows.some((item) => (item.title + ' ' + item.artist).toLowerCase() === key);
+    });
+    const total = rows.length + online.length;
+    $('#result-count').textContent = String(total).padStart(2, '0') + ' RESULTS';
+    $('#empty-state').hidden = total > 0 || state.externalLoading;
+    let output = rows.map((track) => makeTrackRow(track, false)).join('');
+    if (online.length) {
+      output += '<div class="track-source-divider">APPLE CATALOGUE <small>LIVE SEARCH · ' +
+        online.length + ' ALBUMS · EXTERNAL METADATA</small></div>';
+      output += online.map((track) => makeTrackRow(track, true)).join('');
+    }
+    $('#track-rows').innerHTML = output;
+    $('#empty-state').textContent = state.externalLoading ? 'Searching the Apple music catalogue…' :
+      state.externalError ? state.externalError : 'No records found. Try another artist or album.';
+    $('#empty-state').hidden = total > 0;
+  }
+
+  function appleSearch(query) {
+    return new Promise((resolve, reject) => {
+      const callbackName = '__snobrateApple' + (++state.jsonpCounter);
+      const script = document.createElement('script');
+      const timeout = window.setTimeout(() => finish(new Error('Apple catalogue request timed out.')), 12000);
+      let done = false;
+      function finish(error, data) {
+        if (done) return;
+        done = true;
+        window.clearTimeout(timeout);
+        try { delete window[callbackName]; } catch (_) { window[callbackName] = undefined; }
+        script.remove();
+        if (error) reject(error);
+        else resolve(data);
+      }
+      window[callbackName] = (payload) => finish(null, payload);
+      const params = new URLSearchParams({
+        term: query,
+        country: 'US',
+        media: 'music',
+        entity: 'album',
+        limit: '50',
+        lang: 'en_us',
+        explicit: 'Yes',
+        callback: callbackName
+      });
+      script.onerror = () => finish(new Error('Apple catalogue is temporarily unavailable.'));
+      script.src = 'https://itunes.apple.com/search?' + params.toString();
+      document.head.appendChild(script);
+    });
+  }
+
+  function normalizeAppleAlbum(item, index) {
+    const year = item.releaseDate ? Number(String(item.releaseDate).slice(0, 4)) : null;
+    const artworkUrl = String(item.artworkUrl100 || '').replace(/100x100bb\.(jpg|png)/i, '600x600bb.$1');
+    return {
+      id: 'itunes-' + String(item.collectionId),
+      rank: null,
+      title: item.collectionName || 'Untitled album',
+      artist: item.artistName || 'Unknown artist',
+      year: Number.isFinite(year) ? year : null,
+      genre: item.primaryGenreName || 'Music',
+      release: item.collectionName || 'Untitled album',
+      short: 'APPLE',
+      art: 'remote',
+      artworkUrl,
+      itunesUrl: item.collectionViewUrl || '',
+      trackCount: item.trackCount || null,
+      reviewTitle: 'Awaiting its first community review',
+      review: '',
+      reviewer: 'APPLE CATALOGUE',
+      role: 'METADATA SOURCE',
+      source: 'Apple iTunes Search API',
+      externalIndex: index
+    };
+  }
+
+  async function searchExternal(query) {
+    state.externalRows = [];
+    state.externalError = '';
+    if (query.trim().length < 2) {
+      state.externalLoading = false;
+      renderChart();
+      return;
+    }
+    const now = Date.now();
+    const gap = Math.max(0, 1800 - (now - state.lastExternalRequest));
+    if (gap) await new Promise((resolve) => window.setTimeout(resolve, gap));
+    state.lastExternalRequest = Date.now();
+    state.externalLoading = true;
+    renderChart();
+    updateCommunityMode();
+    try {
+      const payload = await appleSearch(query);
+      state.externalRows = (payload.results || [])
+        .filter((item) => item.wrapperType === 'collection' && item.collectionType === 'Album' && item.collectionId)
+        .map(normalizeAppleAlbum);
+      await refreshStats(state.externalRows.map((item) => item.id));
+      state.externalError = state.externalRows.length ? '' : 'No Apple Music albums matched that search.';
+    } catch (error) {
+      state.externalError = error.message || 'Apple catalogue search failed.';
+    } finally {
+      state.externalLoading = false;
+      renderChart();
+    }
   }
 
   function renderReviews() {
-    $('#review-list').innerHTML = TRACKS.map((track) =>
-      '<article class="review-card">' +
+    $('#review-list').innerHTML = TRACKS.map((track) => {
+      const stat = statFor(track.id);
+      return '<article class="review-card">' +
         '<div class="review-card__top">' + artwork(track) +
-          '<div class="review-card__track"><b>' + escapeHtml(track.title) + '</b><span>' + escapeHtml(track.artist.toUpperCase()) + ' · ' + track.year + '</span></div>' +
-          '<span class="review-card__score">10.0</span>' +
+          '<div class="review-card__track"><b>' + escapeHtml(track.title) + '</b><span>' +
+            escapeHtml(track.artist.toUpperCase()) + ' · ' + track.year + '</span></div>' +
+          '<span class="review-card__score">' + (stat.count && stat.average !== null ? Number(stat.average).toFixed(2) : '—') + '</span>' +
         '</div>' +
-        '<h2>' + escapeHtml(track.reviewTitle) + '</h2>' +
-        '<p>' + escapeHtml(track.review) + '</p>' +
-        '<div class="review-card__byline"><span>' + escapeHtml(track.reviewer.toUpperCase()) + '</span><span>CRITICAL FILE / ' + String(track.rank).padStart(3, '0') + '</span></div>' +
-      '</article>'
-    ).join('');
+        '<h2>' + escapeHtml(track.reviewTitle || 'Editorial note') + '</h2>' +
+        '<p>' + escapeHtml(track.review || 'This album is in the catalogue. Community reviews are welcome.') + '</p>' +
+        '<div class="review-card__byline"><span>FICTIONAL EDITORIAL NOTE</span><span>NOT A USER REVIEW</span></div>' +
+        '<button class="text-button" type="button" data-track="' + escapeHtml(track.id) + '">Open dossier <span>↗</span></button>' +
+      '</article>';
+    }).join('');
   }
 
   function renderHall() {
-    const protectedTracks = SPECIAL_TRACKS.filter((track) => track.protected);
-    $('#hall-list').innerHTML = protectedTracks.map((track) =>
+    $('#hall-list').innerHTML = SPECIAL_TRACKS.filter((track) => track.protected).map((track) =>
       '<div class="hall-entry">' + artwork(track) +
-        '<span class="hall-entry__rank">' + String(track.rank).padStart(2, '0') + '</span>' +
-        '<div class="hall-entry__copy"><strong>' + escapeHtml(track.title) + '</strong><span>' + escapeHtml(track.artist) + ' · ' + track.year + '</span></div>' +
-        '<span class="hall-entry__status">IMMUNE TO REVIEW</span>' +
+        '<span class="hall-entry__rank">✳</span>' +
+        '<div class="hall-entry__copy"><strong>' + escapeHtml(track.title) + '</strong><span>' +
+          escapeHtml(track.artist) + ' · ' + track.year + '</span></div>' +
+        '<span class="hall-entry__status">PROTECTED CLASSIC</span>' +
+        '<button class="text-button" type="button" data-track="' + escapeHtml(track.id) + '">Open ↗</button>' +
       '</div>'
     ).join('');
   }
@@ -113,24 +333,60 @@
     if (view === 'reviews') renderReviews();
     if (view === 'hall') renderHall();
     if (view === 'policy' && options.rule) {
-      window.setTimeout(() => {
-        const rule = $('#rule-' + options.rule);
-        if (rule) rule.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 60);
+      window.setTimeout(() => $('#rule-' + options.rule)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 60);
     } else {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   }
 
-  function findTrack(id) {
-    return TRACKS.find((track) => track.id === id) || SPECIAL_TRACKS.find((track) => track.id === id);
+  function sourceFacts(track) {
+    let output = '';
+    if (track.rank) output += '<span>HISTORICAL RYM CHART POSITION <b>#' + String(track.rank).padStart(2, '0') + '</b> · 22 NOV 2022</span>';
+    if (track.rymScore !== null && track.rymScore !== undefined) {
+      output += '<span>RYM SCORE REPORTED <b>' + Number(track.rymScore).toFixed(2) +
+        '/5</b> <a href="' + escapeHtml(track.rymScoreSource) + '" target="_blank" rel="noopener">SOURCE ↗</a></span>';
+    }
+    if (track.aotyScore) {
+      output += '<span>AOTY USER SCORE <b>' + track.aotyScore.score + '/100</b> · ' +
+        Number(track.aotyScore.votes).toLocaleString('en-US') + ' RATINGS <a href="' +
+        escapeHtml(track.aotyScore.url) + '" target="_blank" rel="noopener">SOURCE ↗</a></span>';
+    }
+    if (track.reactionScore) {
+      output += '<span>LADITUDE PERSONAL REACTION <b>' + escapeHtml(track.reactionScore) + '</b> · NOT A RYM AVERAGE</span>';
+    }
+    if (track.itunesUrl) {
+      output += '<span>METADATA <b>APPLE ITUNES SEARCH API</b> · <a href="' +
+        escapeHtml(track.itunesUrl) + '" target="_blank" rel="noopener">OPEN IN APPLE MUSIC ↗</a></span>';
+    }
+    if (track.protected) output += '<span>PROTECTED CULTURAL PROPERTY · BOARD IMMUNITY ACTIVE</span>';
+    return output ? '<div class="source-facts">' + output + '</div>' : '';
   }
 
-  function closeModal() {
-    $('#modal-backdrop').hidden = true;
-    $('#modal-content').innerHTML = '';
-    state.activeTrack = null;
-    state.selectedRating = null;
+  function communityReviewsMarkup(reviews) {
+    if (!reviews.length) return '<div class="community-empty">No community reviews yet. Yours could be the first.</div>';
+    return reviews.map((review) =>
+      '<article class="community-review">' +
+        '<div class="community-review__head"><span class="community-review__score">' +
+          Number(review.score).toFixed(1) + ' / 5</span><span>COMMUNITY MEMBER</span>' +
+          '<span class="community-review__date">' + fmtDate(review.created_at) + '</span></div>' +
+        '<p>' + escapeHtml(review.review) + '</p>' +
+      '</article>'
+    ).join('');
+  }
+
+  async function loadModalReviews(trackId) {
+    if (!community) return;
+    const target = $('#community-reviews');
+    if (!target) return;
+    target.innerHTML = '<div class="community-empty">Loading community reviews…</div>';
+    const reviews = await community.getReviews(trackId);
+    if (state.activeTrack !== trackId || !$('#community-reviews')) return;
+    state.currentReviews = reviews;
+    $('#community-reviews').innerHTML = communityReviewsMarkup(reviews);
+    if (!community.configured) {
+      const note = $('#community-mode-note');
+      if (note) note.textContent = 'LOCAL MODE · VOTES AND REVIEWS ARE SAVED IN THIS BROWSER ONLY';
+    }
   }
 
   function openTrack(id, withRating = false) {
@@ -138,30 +394,43 @@
     if (!track) return;
     state.activeTrack = id;
     state.selectedRating = null;
-    const listenQuery = encodeURIComponent(track.listen);
-    const yourVote = state.ratings[id];
+    state.modalReview = '';
+    state.currentReviews = [];
+    const stat = statFor(id);
+    const link = track.itunesUrl ||
+      ('https://www.youtube.com/results?search_query=' + encodeURIComponent((track.artist || '') + ' ' + track.title));
+    const linkLabel = track.itunesUrl ? 'Open in Apple Music' : 'Find a recording';
+    const rankLabel = track.rank ? 'RYM ARCHIVE / ' + String(track.rank).padStart(2, '0') : 'CATALOGUE ENTRY';
     $('#modal-content').innerHTML =
       '<div class="modal-track-head">' +
         artwork(track, true) +
-        '<div><div class="modal-track-kicker">REGISTER ENTRY / ' + String(track.rank).padStart(3, '0') + '</div>' +
+        '<div><div class="modal-track-kicker">' + rankLabel + '</div>' +
           '<h2 id="modal-title">' + escapeHtml(track.title) + '</h2>' +
-          '<p>' + escapeHtml(track.artist) + ' · ' + track.year + '<br>' + escapeHtml(track.release) + ' · ' + escapeHtml(track.genre) + '</p>' +
-          '<div class="modal-official"><strong>10.0</strong><span>OFFICIAL BOARD SCORE / 10</span></div>' +
+          '<p>' + escapeHtml(track.artist) + ' · ' + escapeHtml(track.year || 'Year unknown') + '<br>' +
+            escapeHtml(track.release || track.title) + ' · ' + escapeHtml(track.genre || 'Unknown genre') + '</p>' +
+          '<div class="modal-official"><strong>' +
+            (stat.count && stat.average !== null ? Number(stat.average).toFixed(2) : '—') +
+            '</strong><span>SNOBRATE COMMUNITY AVG / 5 · ' + stat.count + ' VOTES</span></div>' +
         '</div>' +
       '</div>' +
-      '<div class="modal-review"><div class="modal-review__label">THE OFFICIAL CRITICAL RESPONSE</div><h3>' + escapeHtml(track.reviewTitle) + '</h3>' +
-        '<p>' + escapeHtml(track.review) + '</p><div class="modal-byline">BY ' + escapeHtml(track.reviewer.toUpperCase()) + ' · ' + escapeHtml(track.role) + '</div>' +
-        '<div class="source-facts">' +
-          (track.rank ? '<span>RYM ARCHIVE RANK <b>#' + String(track.rank).padStart(2,'0') + '</b> · 22 NOV 2022</span>' : '<span>PROTECTED CULTURAL PROPERTY</span>') +
-          (track.rymScore !== null && track.rymScore !== undefined ? '<span>RYM SCORE REPORTED <b>' + Number(track.rymScore).toFixed(2) + '/5</b> <a href="' + track.rymScoreSource + '" target="_blank" rel="noopener">SOURCE ↗</a></span>' : '') +
-          (track.aotyScore ? '<span>AOTY USER SCORE <b>' + track.aotyScore.score + '/100</b> · ' + Number(track.aotyScore.votes).toLocaleString('en-US') + ' RATINGS <a href="' + track.aotyScore.url + '" target="_blank" rel="noopener">SOURCE ↗</a></span>' : '') +
-          (track.reactionScore ? '<span>LADITUDE PERSONAL REACTION <b>' + escapeHtml(track.reactionScore) + '</b> · NOT A RYM AVERAGE</span>' : '') +
-        '</div></div>' +
-      '<div class="modal-actions"><a class="button button--dark" href="https://www.youtube.com/results?search_query=' + listenQuery + '" target="_blank" rel="noopener noreferrer">Find a recording <span>↗</span></a>' +
-        '<span class="modal-actions__hint">' + (yourVote ? 'YOUR BALLOT: ' + Number(yourVote).toFixed(1) + ' / 5' : 'YOUR OPINION MAY BE SUBMITTED') + '</span>' +
-        '<button class="button button--dark" type="button" data-rate="' + track.id + '">Cast a ballot <span>＋</span></button></div>' +
+      (track.review ? '<div class="modal-review"><div class="modal-review__label">EDITORIAL NOTE · FICTIONAL</div><h3>' +
+        escapeHtml(track.reviewTitle || 'Editorial note') + '</h3><p>' + escapeHtml(track.review) +
+        '</p><div class="modal-byline">BY ' + escapeHtml(track.reviewer || 'SNOBRATE EDITORS') +
+        ' · NOT A COMMUNITY REVIEW</div></div>' : '') +
+      sourceFacts(track) +
+      '<div class="modal-actions"><a class="button button--dark" href="' + escapeHtml(link) +
+        '" target="_blank" rel="noopener noreferrer">' + linkLabel + ' <span>↗</span></a>' +
+        '<span class="modal-actions__hint">' + (stat.myVote !== null && stat.myVote !== undefined
+          ? 'YOUR RATING: ' + Number(stat.myVote).toFixed(1) + ' / 5'
+          : 'NO RATING FROM YOU') + '</span>' +
+        '<button class="button button--dark" type="button" data-rate="' + escapeHtml(track.id) +
+        '">Rate / review <span>＋</span></button></div>' +
+      '<div class="modal-community"><div class="modal-community__head"><h3>Community reviews</h3>' +
+        '<span id="community-mode-note">' + (community?.configured ? 'SHARED COMMUNITY' : 'LOCAL MODE') + '</span></div>' +
+        '<div id="community-reviews"><div class="community-empty">Loading reviews…</div></div></div>' +
       '<div id="rate-panel-slot"></div>';
     $('#modal-backdrop').hidden = false;
+    loadModalReviews(id);
     if (withRating) renderRatePanel();
     $('#modal-close').focus();
   }
@@ -169,46 +438,71 @@
   function renderRatePanel() {
     const slot = $('#rate-panel-slot');
     if (!slot || !state.activeTrack) return;
+    const previousText = $('#community-review-input')?.value;
+    if (previousText !== undefined) state.modalReview = previousText;
     const options = Array.from({ length: 10 }, (_, index) => (index + 1) / 2);
     slot.innerHTML =
-      '<div class="rate-panel"><div class="rate-panel__title">Submit your assessment.</div>' +
-      '<div class="rate-panel__hint">A five-point scale. The Board accepts only scores from 4.0 upward.</div>' +
+      '<div class="rate-panel"><div class="rate-panel__title">Your rating</div>' +
+      '<div class="rate-panel__hint">Five-point scale · accepted ratings: 4.0–5.0 · one vote per album per browser/account.</div>' +
       '<div class="rating-options">' + options.map((value) =>
-        '<button type="button" class="rating-option' + (state.selectedRating === value ? ' is-selected' : '') + '" data-rating="' + value.toFixed(1) + '">' + value.toFixed(1) + '</button>'
+        '<button type="button" class="rating-option' + (state.selectedRating === value ? ' is-selected' : '') +
+        '" data-rating="' + value.toFixed(1) + '">' + value.toFixed(1) + '</button>'
       ).join('') + '</div>' +
-      '<div class="rate-panel__footer"><span class="rate-panel__selected">SELECTED: <strong>' + (state.selectedRating ? state.selectedRating.toFixed(1) : '—') + '</strong></span>' +
-      '<button class="button button--dark" id="submit-rating" type="button" ' + (state.selectedRating === null ? 'disabled' : '') + '>Submit rating <span>↗</span></button></div></div>';
+      '<div class="rate-panel__title rate-panel__review-title">Write a review <small>OPTIONAL · 1,200 CHARACTERS</small></div>' +
+      '<textarea id="community-review-input" maxlength="1200" placeholder="What works, what doesn't, and why?">' +
+        escapeHtml(state.modalReview) + '</textarea>' +
+      '<div class="rate-panel__footer"><span class="rate-panel__selected">SELECTED: <strong>' +
+        (state.selectedRating !== null ? state.selectedRating.toFixed(1) : '—') + '</strong></span>' +
+      '<button class="button button--dark" id="submit-rating" type="button" ' +
+        (state.selectedRating === null ? 'disabled' : '') + '>Submit rating <span>↗</span></button></div></div>';
+    $('#community-review-input')?.addEventListener('input', (event) => { state.modalReview = event.target.value; });
     slot.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
   }
 
-  function submitRating() {
+  async function submitRating() {
     if (!state.activeTrack || state.selectedRating === null) return;
     const rating = Number(state.selectedRating);
+    const review = $('#community-review-input')?.value || state.modalReview || '';
     if (rating < 4) {
       closeModal();
       showToast('Извините, вы нарушили Правило 03. Ваша оценка отменена.', true);
       return;
     }
-    const previous = state.ratings[state.activeTrack];
-    state.ratings[state.activeTrack] = rating;
-    if (!saveRatings()) {
-      if (previous === undefined) delete state.ratings[state.activeTrack];
-      else state.ratings[state.activeTrack] = previous;
-      return;
+    const submit = $('#submit-rating');
+    if (submit) { submit.disabled = true; submit.textContent = 'SAVING…'; }
+    try {
+      if (!community) throw new Error('Community rating service is unavailable.');
+      const albumId = state.activeTrack;
+      const result = await community.submit(albumId, rating, review);
+      state.stats[albumId] = result.stats || state.stats[albumId];
+      if (state.stats[albumId]) state.stats[albumId].myVote = rating;
+      state.currentReviews = result.reviews || [];
+      closeModal();
+      renderChart();
+      updateSpotlight();
+      const phrase = result.mode === 'shared'
+        ? 'Your rating was published to the shared community score.'
+        : 'Your rating and review were saved in this browser only. Shared scores need a Supabase project.';
+      showToast(phrase);
+      openTrack(albumId, false);
+    } catch (error) {
+      if (submit) submit.disabled = false;
+      if (error && error.code === 'RULE_03') {
+        closeModal();
+        showToast(error.message, true);
+      } else {
+        showToast(error.message || 'Could not save your rating.');
+      }
     }
-    const track = findTrack(state.activeTrack);
-    closeModal();
-    renderChart();
-    showToast('Ballot accepted. Your ' + rating.toFixed(1) + ' is safely on file — in this browser.');
   }
 
-  function showToast(message, withPolicy = false) {
-    const toast = $('#toast');
-    $('#toast-message').textContent = message;
-    $('#toast-action').hidden = !withPolicy;
-    toast.hidden = false;
-    if (state.toastTimer) window.clearTimeout(state.toastTimer);
-    state.toastTimer = window.setTimeout(() => { toast.hidden = true; }, 9000);
+  function closeModal() {
+    $('#modal-backdrop').hidden = true;
+    $('#modal-content').innerHTML = '';
+    state.activeTrack = null;
+    state.selectedRating = null;
+    state.modalReview = '';
+    state.currentReviews = [];
   }
 
   function readRuleThree() {
@@ -223,13 +517,11 @@
       showView(viewButton.dataset.view);
       return;
     }
-
     const trackButton = event.target.closest('[data-track]');
     if (trackButton) {
       openTrack(trackButton.dataset.track);
       return;
     }
-
     const rateButton = event.target.closest('[data-rate]');
     if (rateButton) {
       if ($('#modal-backdrop').hidden) openTrack(rateButton.dataset.rate, true);
@@ -239,31 +531,36 @@
       }
       return;
     }
-
     const ratingButton = event.target.closest('[data-rating]');
     if (ratingButton) {
       state.selectedRating = Number(ratingButton.dataset.rating);
       renderRatePanel();
       return;
     }
-
     if (event.target.closest('#submit-rating')) {
       submitRating();
       return;
     }
-
     const sortButton = event.target.closest('[data-sort]');
     if (sortButton) {
       state.sort = sortButton.dataset.sort;
       $$('.sort-button').forEach((button) => button.classList.toggle('is-selected', button === sortButton));
       renderChart();
-      return;
     }
   });
 
   $('#catalog-search').addEventListener('input', (event) => {
     state.query = event.target.value;
+    state.externalRows = [];
+    state.externalError = '';
     renderChart();
+    if (state.searchTimer) window.clearTimeout(state.searchTimer);
+    const query = state.query.trim();
+    if (query.length >= 2) {
+      state.searchTimer = window.setTimeout(() => searchExternal(query), 850);
+    } else {
+      state.externalLoading = false;
+    }
   });
 
   $('#modal-close').addEventListener('click', closeModal);
@@ -282,6 +579,27 @@
     if (event.key === 'Enter' && event.target.matches('[data-track]')) openTrack(event.target.dataset.track);
   });
 
-  loadRatings();
-  renderChart();
+  function migrateLegacyRatings() {
+    try {
+      if (localStorage.getItem('snobrate:community-v2')) return;
+      const old = JSON.parse(localStorage.getItem('snobrate:ratings:v1') || '{}');
+      const votes = Object.entries(old).map(([album_id, score]) => ({
+        album_id, score: Number(score), review: '', created_at: new Date().toISOString()
+      })).filter((vote) => Number.isFinite(vote.score));
+      if (votes.length) localStorage.setItem('snobrate:community-v2', JSON.stringify(votes));
+    } catch (_) {}
+  }
+
+  async function init() {
+    initTheme();
+    migrateLegacyRatings();
+    renderChart();
+    updateCommunityMode();
+    updateSpotlight();
+    const ids = TRACKS.concat(SPECIAL_TRACKS).map((track) => track.id);
+    await refreshStats(ids);
+    updateCommunityMode();
+  }
+
+  init();
 })();
