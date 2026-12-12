@@ -53,11 +53,16 @@
 
   function scoreMarkup(id) {
     const stat = statFor(id);
+    const track = findTrack(id);
+    const historical = track && track.rymScore !== null && track.rymScore !== undefined
+      ? '<small class="track-score__source">RYM ' + Number(track.rymScore).toFixed(2) +
+        (track.rymUsers ? ' · ' + Number(track.rymUsers).toLocaleString('en-US') + ' USERS' : '') + '</small>'
+      : '';
     if (stat.count > 0 && stat.average !== null && stat.average !== undefined) {
-      return '<div class="track-score">' + Number(stat.average).toFixed(2) + '<small>' +
-        stat.count + ' ' + (stat.count === 1 ? 'VOTE' : 'VOTES') + ' / 5</small></div>';
+      return '<div class="track-score">' + Number(stat.average).toFixed(2) + '<small>SNOBRATE · ' +
+        stat.count + ' ' + (stat.count === 1 ? 'VOTE' : 'VOTES') + ' / 5</small>' + historical + '</div>';
     }
-    return '<div class="track-score track-score--empty">—<small>NO VOTES</small></div>';
+    return '<div class="track-score track-score--empty">—<small>SNOBRATE · NO VOTES</small>' + historical + '</div>';
   }
 
   function artwork(track, large = false) {
@@ -85,6 +90,8 @@
     }
     document.body.dataset.theme = dark ? 'dark' : 'light';
     document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+    const themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (themeMeta) themeMeta.setAttribute('content', dark ? '#151812' : '#f2f1eb');
     const label = $('#theme-label');
     const button = $('#theme-toggle');
     if (label) label.textContent = selected.toUpperCase();
@@ -373,8 +380,10 @@
     let output = '';
     if (track.rank) output += '<span>HISTORICAL RYM CHART POSITION <b>#' + String(track.rank).padStart(2, '0') + '</b> · 22 NOV 2022</span>';
     if (track.rymScore !== null && track.rymScore !== undefined) {
-      output += '<span>RYM SCORE REPORTED <b>' + Number(track.rymScore).toFixed(2) +
-        '/5</b> <a href="' + escapeHtml(track.rymScoreSource) + '" target="_blank" rel="noopener">SOURCE ↗</a></span>';
+      output += '<span>RYM THIRD-PARTY SNAPSHOT <b>' + Number(track.rymScore).toFixed(2) +
+        '/5</b>' + (track.rymUsers ? ' · ' + Number(track.rymUsers).toLocaleString('en-US') + ' USERS' : '') +
+        ' · NOT A LIVE EXPORT <a href="' + escapeHtml(track.rymScoreSource) +
+        '" target="_blank" rel="noopener">SOURCE ↗</a></span>';
     }
     if (track.aotyScore) {
       output += '<span>AOTY USER SCORE <b>' + track.aotyScore.score + '/100</b> · ' +
